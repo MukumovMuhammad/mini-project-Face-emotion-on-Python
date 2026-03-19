@@ -1,12 +1,13 @@
 import torch
 import torchvision.models as models
 from PIL import Image
-import torchvision.transforms as transforms
+from torchvision import datasets, transforms
+from torch.utils.data import DataLoader
 
 
 model = models.vgg16(pretrained=False)
 
-model.load_state_dict(torch.load("C:/Users/ITCC/Documents/Programming/Python/DL_Projects/EmotionRecogniseTestProject/vgg16-397923af.pth"))
+model.load_state_dict(torch.load("vgg16-397923af.pth"))
 for param in model.parameters():
     param.requires_grad = False
 model.eval()
@@ -22,7 +23,14 @@ transform = transforms.Compose([
     )
 ])
 
-image = Image.open("C:/Users/ITCC/Documents/Programming/Python/DL_Projects/EmotionRecogniseTestProject/imgs/ostrich.png")
+train_data = datasets.ImageFolder("dataset/train", transform=transform)
+val_data = datasets.ImageFolder("dataset/val", transform=transform)
+
+
+train_loader = DataLoader(train_data, batch_size=32, shuffle=True)
+val_loader = DataLoader(val_data, batch_size=32)
+
+image = Image.open("imgs/ostrich.png")
 
 input_tensor = transform(image)
 input_batch = input_tensor.unsqueeze(0)
@@ -35,7 +43,7 @@ probabilities = torch.nn.functional.softmax(output[0], dim=0)
 
 top_prob, top_class = torch.topk(probabilities, 1)
 
-with open("C:/Users/ITCC/Documents/Programming/Python/DL_Projects/EmotionRecogniseTestProject/imagenet_classes.txt") as f:
+with open("imagenet_classes.txt") as f:
     labels = [line.strip() for line in f.readlines()]
 
 predicted_label = labels[top_class.item()]
